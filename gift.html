@@ -82,7 +82,6 @@
   .btns { display: flex; gap: 10px; margin-top: 18px; }
   .btns button { flex: 1; font-size: 20px; padding: 14px 0; border: 0; border-radius: 14px; font-weight: bold; }
   #again { background: #FFE0EA; color: #C2185B; }
-  #close { background: #E4572E; color: #fff; }
 
   /* ---------- 特效：氣球、花瓣、紅包、愛心、星星、彩帶（z-index 比小卡高，會飛過小卡前面）---------- */
   .fx { position: fixed; pointer-events: none; z-index: 60; will-change: transform; }
@@ -111,7 +110,6 @@
     <div id="sign"></div>
     <div class="btns">
       <button id="again">🔁 再看一次</button>
-      <button id="close">💌 回聊天室</button>
     </div>
   </div>
 
@@ -248,10 +246,7 @@ function build() {
 }
 
 document.getElementById("again").addEventListener("click", () => location.reload());
-document.getElementById("close").addEventListener("click", () => {
-  if (window.liff && liff.isInClient && liff.isInClient()) liff.closeWindow();   // 在 LINE 裡用 LIFF 開的：關掉視窗
-  else history.length > 1 ? history.back() : window.close();
-});
+// 不放「回聊天室」按鈕：LINE 內建瀏覽器右上角本來就有關閉的 ✕，從 LINE 打開的網頁也沒辦法自己關掉視窗
 
 // 有設定 LIFF_ID 才載入 LINE 的 LIFF 套件（全螢幕視窗、關閉按鈕會用到）
 if (GIFT.liffId) {
