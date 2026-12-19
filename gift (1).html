@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>一點心安 🎁</title>
+<style>
+  /* 整個頁面：粉色漸層背景，所有東西置中 */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    background: radial-gradient(circle at 50% 30%, #FFF3F7 0%, #FFD9E5 60%, #FFC2D4 100%);
+    color: #14213D; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+  }
+  #hint { font-size: 26px; font-weight: bold; margin-top: 90px; color: #C2185B; animation: pulse 1.2s infinite; }
+  #from { white-space: pre-line; font-size: 22px; color: #8A3B57; margin-bottom: 110px; text-align: center; padding: 0 20px; }
+  @keyframes pulse { 50% { transform: scale(1.08); opacity: .7; } }
+
+  /* ---------- 立體禮物盒：用 CSS 3D（perspective + rotateX/Y）做出一個方塊 ---------- */
+  .scene { width: 180px; height: 180px; perspective: 700px; cursor: pointer; }
+  .box3d { position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
+           animation: spin 6s linear infinite, wobble 1.6s ease-in-out infinite; }
+  @keyframes spin { from { transform: rotateX(-18deg) rotateY(0); } to { transform: rotateX(-18deg) rotateY(360deg); } }
+  .face { position: absolute; width: 180px; height: 180px; background: linear-gradient(135deg, #FF6F91, #E0386B);
+          border: 2px solid rgba(255,255,255,.25); }
+  /* 每一面往外推 90px（方塊的一半），再轉到各自的方向 */
+  .front  { transform: translateZ(90px); }
+  .back   { transform: rotateY(180deg) translateZ(90px); }
+  .right  { transform: rotateY(90deg) translateZ(90px); filter: brightness(.85); }
+  .left   { transform: rotateY(-90deg) translateZ(90px); filter: brightness(.85); }
+  .bottom { transform: rotateX(-90deg) translateZ(90px); filter: brightness(.6); }
+  /* 金色緞帶：每一面中間畫一條直的 */
+  .face::before { content: ""; position: absolute; left: 50%; top: 0; width: 30px; height: 100%;
+                  margin-left: -15px; background: linear-gradient(90deg, #FFD54F, #FFB300, #FFD54F); }
+  /* 盒蓋：一個稍微大一點的扁方塊，打開時往上飛、翻轉 */
+  .lid { position: absolute; left: -10px; top: -10px; width: 200px; height: 200px; transform-style: preserve-3d;
+         transform: rotateX(90deg) translateZ(100px); transition: transform 1s cubic-bezier(.3,1.6,.5,1), opacity 1s; }
+  .lid .top { position: absolute; width: 200px; height: 200px; background: linear-gradient(135deg, #FF8FAB, #F25587);
+              border-radius: 6px; }
+  .lid .top::before, .lid .top::after { content: ""; position: absolute; background: #FFC107; }
+  .lid .top::before { left: 85px; top: 0; width: 30px; height: 200px; }
+  .lid .top::after  { top: 85px; left: 0; height: 30px; width: 200px; }
+  .bow { position: absolute; left: 50%; top: 50%; font-size: 70px; transform: translate(-50%, -50%) rotateX(-90deg) translateY(-40px); }
+  .opened .lid { transform: rotateX(90deg) translateZ(420px) rotateY(160deg); opacity: 0; }
+  .opened.box3d { animation: none; transform: rotateX(-18deg) rotateY(25deg) scale(.6); transition: transform .8s; }
+
+  /* ---------- 立體信封（暖心小卡用）：上蓋用 rotateX 翻開 ---------- */
+  .envelope { position: relative; width: 260px; height: 170px; perspective: 800px; cursor: pointer;
+              animation: wobble 1.6s ease-in-out infinite; }
+  .env-body { position: absolute; inset: 0; background: linear-gradient(160deg, #FFE0EA, #FFB3C8);
+              border-radius: 10px; box-shadow: 0 16px 30px rgba(194,24,91,.25); z-index: 3; }
+  .env-body::before { content: ""; position: absolute; inset: 0; border-radius: 10px;
+              background: linear-gradient(150deg, transparent 49%, #F7A1BA 50%) left / 50% 100% no-repeat,
+                          linear-gradient(210deg, transparent 49%, #F7A1BA 50%) right / 50% 100% no-repeat; }
+  .flap { position: absolute; left: 0; top: 0; width: 100%; height: 100px; z-index: 4; transform-origin: top;
+          clip-path: polygon(0 0, 100% 0, 50% 100%); background: linear-gradient(#FF9AB6, #F2729A);
+          transition: transform .8s ease-in; }
+  .seal { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); font-size: 44px; z-index: 5; transition: opacity .3s; }
+  .letter { position: absolute; left: 14px; right: 14px; top: 10px; height: 150px; background: #fff; border-radius: 8px;
+            z-index: 2; transition: transform 1s .7s cubic-bezier(.3,1.4,.5,1); text-align: center; padding-top: 18px; font-size: 40px; }
+  .envelope.opened { animation: none; }
+  .envelope.opened .flap { transform: rotateX(180deg); z-index: 1; }
+  .envelope.opened .seal { opacity: 0; }
+  .envelope.opened .letter { transform: translateY(-110px); }
+  @keyframes wobble { 0%,100% { rotate: 0deg; } 25% { rotate: -4deg; } 75% { rotate: 4deg; } }
+
+  /* ---------- 打開後跳出來的小卡 ---------- */
+  #card { position: fixed; left: 50%; bottom: -100%; width: min(88vw, 420px); transform: translateX(-50%);
+          background: #fff; border-radius: 24px; padding: 26px 22px 22px; text-align: center; z-index: 50;
+          box-shadow: 0 20px 50px rgba(138,59,87,.35); transition: bottom .9s cubic-bezier(.3,1.3,.5,1);
+          max-height: 88vh; overflow-y: auto; }   /* 小卡很長、手機很矮時可以捲動 */
+  #card.show { bottom: 6vh; }
+  #big-icon { font-size: 84px; line-height: 1; animation: pop .9s cubic-bezier(.3,1.8,.5,1) both; }
+  @keyframes pop { from { transform: scale(0) rotate(-30deg); } to { transform: scale(1) rotate(0); } }
+  #title { font-size: 26px; font-weight: bold; margin: 12px 0 8px; }
+  #poem { font-size: 18px; color: #6B7280; white-space: pre-line; margin-bottom: 10px; }
+  #message { font-size: 22px; color: #8A3B57; background: #FFF0F5; border-radius: 14px; padding: 16px;
+             white-space: pre-line; margin: 6px 0; }
+  #sign { font-size: 17px; color: #6B7280; text-align: right; margin-top: 6px; }
+  .btns { display: flex; gap: 10px; margin-top: 18px; }
+  .btns button { flex: 1; font-size: 20px; padding: 14px 0; border: 0; border-radius: 14px; font-weight: bold; }
+  #again { background: #FFE0EA; color: #C2185B; }
+
+  /* ---------- 特效：氣球、花瓣、紅包、愛心、星星、彩帶（z-index 比小卡高，會飛過小卡前面）---------- */
+  .fx { position: fixed; pointer-events: none; z-index: 60; will-change: transform; }
+  /* 氣球：radial-gradient 做出左上角亮、右下角暗的立體感 */
+  .balloon { width: 56px; height: 68px; border-radius: 50% 50% 48% 48%; }
+  .balloon::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 70px; background: rgba(0,0,0,.25); }
+  @keyframes rise { from { transform: translate(0, 0) rotate(-6deg); }
+                    50% { transform: translate(var(--sway), -60vh) rotate(6deg); }
+                    to { transform: translate(0, -125vh) rotate(-6deg); } }
+  @keyframes fall { from { transform: translate(0, 0) rotate(0); }
+                    to { transform: translate(var(--sway), 125vh) rotate(var(--turn)); } }
+  @keyframes twinkle { 0%,100% { transform: scale(0); opacity: 0; } 50% { transform: scale(1.3); opacity: 1; } }
+  .confetti { width: 10px; height: 16px; border-radius: 2px; }
+</style>
+</head>
+<body>
+  <div id="from"></div>
+  <div id="stage"></div>
+  <div id="hint">👆 輕點一下打開</div>
+
+  <div id="card">
+    <div id="big-icon"></div>
+    <div id="title"></div>
+    <div id="poem"></div>
+    <div id="message"></div>
+    <div id="sign"></div>
+    <div class="btns">
+      <button id="again">🔁 再看一次</button>
+    </div>
+  </div>
+
+<!-- 由 main.py 的 /gift 打開時，伺服器會把禮物資料放進下面這個 script（type 是 JSON，不會被當成程式執行） -->
+<script id="gift-data" type="application/json">__GIFT_DATA__</script>
+<script>
+// 禮物資料有兩種來源：
+// 1. 由 main.py 的 /gift 打開：讀上面 gift-data 裡的 JSON
+// 2. 放在 GitHub Pages 這種靜態網站：資料在網址 # 後面（base64 編碼的 JSON），# 後面的內容不會傳到伺服器
+function readGift() {
+  const raw = document.getElementById("gift-data").textContent;
+  if (!raw.includes("__GIFT" + "_DATA__")) return JSON.parse(raw);
+  try {
+    const b64 = location.hash.slice(1).replace(/-/g, "+").replace(/_/g, "/");
+    const bytes = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
+    const d = JSON.parse(new TextDecoder().decode(bytes));        // 中文是 UTF-8，要用 TextDecoder 還原
+    return { kind: d.k, sender: d.s, icon: d.i, title: d.t, message: d.m, poem: d.p, effect: d.e, liffId: "" };
+  } catch (e) {
+    return {};                                                   // 網址被改壞：顯示「找不到」
+  }
+}
+const GIFT = readGift();
+const COLORS = ["#FF6B81", "#FFC107", "#4DB6FF", "#81D473", "#BA82FF", "#FF914D"];
+const EMOJI = { hearts: ["💗", "💖", "💕", "❤️"], petals: ["🌸", "🌷", "💮", "🌺"],
+                hongbao: ["🧧", "🪙", "🧧", "💰"], stars: ["⭐", "🌟", "✨", "💫"] };
+
+// 用 textContent 放文字（不是 innerHTML），小卡內容就算有 HTML 標籤也只會當成文字顯示
+function setText(id, value) { document.getElementById(id).textContent = value || ""; }
+function rand(a, b) { return a + Math.random() * (b - a); }
+// 把 #RRGGBB 的顏色調暗（k=0.7 就是 70% 亮度），氣球右下角的陰影用
+function darken(hex, k) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgb(${(n >> 16) * k | 0}, ${(n >> 8 & 255) * k | 0}, ${(n & 255) * k | 0})`;
+}
+
+// 建立一個特效小物件，動畫播完自動刪掉
+function spawn(className, style, animation, ms, content) {
+  const el = document.createElement("div");
+  el.className = "fx " + className;
+  // style.setProperty 才能設定 --sway 這種 CSS 變數（直接寫 el.style["--sway"] 沒有效果）
+  for (const [key, value] of Object.entries(style)) el.style.setProperty(key.replace(/[A-Z]/g, m => "-" + m.toLowerCase()), value);
+  if (content) el.textContent = content;
+  el.style.animation = animation;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), ms);
+}
+
+function balloons(n) {
+  for (let i = 0; i < n; i++) {
+    const c = COLORS[i % COLORS.length], dur = rand(4, 7), delay = rand(0, 1.5);
+    spawn("balloon", {
+      left: rand(0, 92) + "vw", top: "105vh", "--sway": rand(-40, 40) + "px",
+      background: `radial-gradient(circle at 32% 28%, #fff9 0 8%, ${c} 30%, ${darken(c, 0.7)} 100%)`,
+    }, `rise ${dur}s ${delay}s ease-in-out both`, (dur + delay) * 1000);
+  }
+}
+
+function confetti(n) {
+  for (let i = 0; i < n; i++) {
+    const dur = rand(2.5, 4.5), delay = rand(0, 0.8);
+    spawn("confetti", { left: rand(0, 100) + "vw", top: "-5vh", background: COLORS[i % COLORS.length],
+      "--sway": rand(-80, 80) + "px", "--turn": rand(360, 1080) + "deg" },
+      `fall ${dur}s ${delay}s linear both`, (dur + delay) * 1000);
+  }
+}
+
+function emojiRain(list, n, up) {
+  for (let i = 0; i < n; i++) {
+    const dur = rand(4, 7), delay = rand(0, 2);
+    spawn("", { left: rand(0, 92) + "vw", top: up ? "105vh" : "-10vh", fontSize: rand(28, 52) + "px",
+      "--sway": rand(-60, 60) + "px", "--turn": rand(-360, 360) + "deg" },
+      `${up ? "rise" : "fall"} ${dur}s ${delay}s ease-in-out both`, (dur + delay) * 1000, list[i % list.length]);
+  }
+}
+
+function twinkle(n) {
+  for (let i = 0; i < n; i++) {
+    const dur = rand(1.2, 2.2), delay = rand(0, 3);
+    spawn("", { left: rand(2, 92) + "vw", top: rand(2, 60) + "vh", fontSize: rand(26, 48) + "px" },
+      `twinkle ${dur}s ${delay}s ease-in-out 2 both`, (dur * 2 + delay) * 1000, EMOJI.stars[i % 4]);
+  }
+}
+
+// 依照禮物種類播放特效（effect 和卡片上的動畫同名）
+function celebrate() {
+  confetti(60);
+  const e = GIFT.effect;
+  if (e === "balloons") balloons(14);
+  else if (e === "hearts") emojiRain(EMOJI.hearts, 24, true);
+  else if (e === "stars") twinkle(26);
+  else if (e === "petals" || e === "hongbao") emojiRain(EMOJI[e], 28, false);
+  else balloons(10);
+}
+
+let opened = false;
+function openGift() {
+  if (opened) return;
+  opened = true;
+  if (navigator.vibrate) navigator.vibrate([60, 40, 120]);   // Android 手機會震動一下
+  document.getElementById("hint").style.visibility = "hidden";
+  // 加上 opened：CSS 就會播放「盒蓋飛走」或「信封翻開」的動畫
+  document.querySelectorAll("#stage > *, .box3d").forEach(el => el.classList.add("opened"));
+  setTimeout(celebrate, 350);
+  setTimeout(() => document.getElementById("card").classList.add("show"), 900);
+}
+
+function build() {
+  if (!GIFT.title) {                                    // 編號錯誤或禮物已經太舊被刪掉
+    setText("from", "這份禮物找不到了 🙏\n請回到聊天室再看一次卡片");
+    document.getElementById("hint").remove();
+    return;
+  }
+  const stage = document.getElementById("stage");
+  if (GIFT.kind === "say") {                            // 暖心小卡：立體信封
+    setText("from", `${GIFT.sender}寄了一封信給你 💌`);
+    stage.innerHTML = `<div class="envelope"><div class="letter"></div><div class="env-body"></div>
+                       <div class="flap"></div><div class="seal">💗</div></div>`;
+    stage.querySelector(".letter").textContent = GIFT.icon;
+  } else {                                              // 禮物：會旋轉的立體禮物盒
+    setText("from", `${GIFT.sender}送了一份禮物給你 🎁`);
+    stage.innerHTML = `<div class="scene"><div class="box3d">
+        <div class="face front"></div><div class="face back"></div><div class="face right"></div>
+        <div class="face left"></div><div class="face bottom"></div>
+        <div class="lid"><div class="top"></div><div class="bow">🎀</div></div></div></div>`;
+  }
+  stage.firstElementChild.addEventListener("click", openGift);
+  document.getElementById("hint").addEventListener("click", openGift);
+  setText("big-icon", GIFT.icon);
+  setText("title", GIFT.title);
+  setText("poem", GIFT.poem);
+  setText("message", GIFT.message ? `「${GIFT.message}」` : "");
+  document.getElementById("message").style.display = GIFT.message ? "" : "none";
+  setText("sign", GIFT.message ? `—— ${GIFT.sender}` : "");
+}
+
+document.getElementById("again").addEventListener("click", () => location.reload());
+// 不放「回聊天室」按鈕：LINE 內建瀏覽器右上角本來就有關閉的 ✕，從 LINE 打開的網頁也沒辦法自己關掉視窗
+
+// 有設定 LIFF_ID 才載入 LINE 的 LIFF 套件（全螢幕視窗、關閉按鈕會用到）
+if (GIFT.liffId) {
+  const s = document.createElement("script");
+  s.src = "https://static.line-scdn.net/liff/edge/2/sdk.js";
+  s.onload = () => liff.init({ liffId: GIFT.liffId }).catch(err => console.log("LIFF 初始化失敗", err));
+  document.head.appendChild(s);
+}
+build();
+</script>
+</body>
+</html>
